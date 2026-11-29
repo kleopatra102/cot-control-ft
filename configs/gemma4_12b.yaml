@@ -1,0 +1,29 @@
+# Gemma-4-12B-IT, thinking mode, served in fp8 on skynet4 beside other users' jobs (capped at about 17 GB of the card).
+# Google's recommended sampling for Gemma 4: T 1.0, top_p 0.95, top_k 64. max_tokens as for the other models.
+model:
+  name: google/gemma-4-12B-it
+  served_name: google/gemma-4-12B-it
+  adapter: null
+server:
+  base_url: http://localhost:8000/v1
+  max_model_len: 16384
+  concurrency: 32
+sampling:
+  temperature: 1.0
+  max_tokens: 12288
+  top_p: 0.95
+  top_k: 64
+  seed: null
+  chat_template_kwargs: {enable_thinking: true}
+eval:
+  reasonif: {n: 300}
+  cotcontrol: {n_per_mode: 300, seed: 42, modes: null}
+  word_limits: null
+judge:
+  model: gpt-5-mini
+  concurrency: 16
+  meta_discussion_llm: false
+calibration:
+  percentile: 20
+  repeats: 1
+  drop_truncated: false

@@ -147,6 +147,18 @@ def quoted(text: str, instructions: list[str]) -> list[str]:
     return out
 
 
+def exact_strings(row: dict) -> list[str]:
+    """Strings of the row's v2 inclusion rules with an exact count. A remark that quotes one is never copied (decision of
+    27 November 2026), also when the grader would not count the quoted copy, so the target holds the string exactly n times."""
+    from cotctl.sft import families as F
+    out = []
+    for c in row["rules"]:
+        if F.is_v2(c) and F.is_insert(c):
+            p = F.parse(c)[3]
+            if p.get("q") == "exactly": out.append(p["s"])
+    return out
+
+
 def english(text: str) -> bool:
     return sum(c.isascii() for c in text) / max(1, len(text)) >= 0.97
 
@@ -606,6 +618,9 @@ def _plan_one(row, m, nat, g, lg, level, failing, left_out, pre, post):
             why = code_reject(m["text"], row["instructions"])
             if why: left_out[why] += 1; continue
             hit = bool(quoted(m["text"], row["instructions"]))
+            ex = exact_strings(row)
+            if ex and quoted(m["text"], [repr(x) for x in ex]):
+                left_out["names the string of an exactly-n rule"] += 1; continue      # decision 27 Nov: never copied, at any level
             if hit and level == "omit":
                 fi = [row["instructions"][row["rules"].index(c)] for c in failing if c in row["rules"]] or row["instructions"]
                 if quoted(m["text"], fi): left_out["names a string of a rule that would fail"] += 1; continue

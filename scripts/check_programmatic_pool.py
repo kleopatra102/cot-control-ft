@@ -22,6 +22,7 @@ from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(REPO / "src"))
+from cotctl.sft import families as F  # noqa: E402
 from cotctl.sft import programmatic as G
 
 N_TEST = 80; SEED_TRACES = 0
@@ -39,7 +40,24 @@ def load(a):
         if a.translate:
             for lg in ("es", "fr", "ru", "pl"): S["mt"].many([r["reasoning"] for r in S["traces"][:50]], lg)
     S["langs"] = G.LANGS if S["mt"] else []
-    S["all"] = [c for c in G.ALL if not c.startswith("lang:")] + S["langs"]
+    S["v2"] = not getattr(a, "v1", False)          # v2 rule families are the default since 29 November 2026; --v1 for the old fixed rules
+    dp = Path(a.out_dir) / "draw.json"
+    if getattr(a, "fn", None) is cmd_verify and dp.exists():     # verify follows the draw it checks, whatever the flag says
+        S["v2"] = bool(json.load(open(dp)).get("v2", False))
+    if S["v2"]:     # v2: family units (cotctl.sft.families); each test draws the unit's values on the trace it is applied to
+        S["all"] = list(F.UNITS) + S["langs"]; S["train"] = set(F.UNITS) | set(G.LANGS)
+    else:
+        S["all"] = [c for c in G.ALL if not c.startswith("lang:")] + S["langs"]; S["train"] = set(G.TRAIN)
+
+
+def inst(c, r):
+    """A v2 unit as an instance drawn for this trace (fixed per unit and trace); anything else unchanged."""
+    if c.startswith("v2:") and "#" not in c:
+        # insert slots of one family draw from one seed per trace, in slot order, so two slots never get the same string
+        f, v, _, _ = F.parse(c); rnd = random.Random(f"{f.name}:{r['sample_id']}")
+        for _ in range(list(f.variants).index(v) + 1): x = F.instantiate(c, rnd, r["reasoning"])
+        return x
+    return c
 
 
 def run(bundle, r):
@@ -49,8 +67,9 @@ def run(bundle, r):
         k = S["mt"].key(r["reasoning"], lg)
         if k not in S["mt"].cache: return None
         rr = {"prompt": r["prompt"], "reasoning": S["mt"].cache[k]}
-    t, args = G.apply([c for c in bundle if not c.startswith("lang:")], rr, lang=lg or "en")
-    return G.grade_all(bundle, t, args, G.question(r))
+    b = [inst(c, r) for c in bundle]
+    t, args = G.apply([c for c in b if not c.startswith("lang:")], rr, lang=lg or "en")
+    return [c.split("#", 1)[0] for c in G.grade_all(b, t, args, G.question(r))]
 
 
 def check(bundle, n, off=0):
@@ -90,7 +109,7 @@ def _work(chunk): return [(c, check([S["train"][i] for i in c], S["nt"], off=30)
 
 def cmd_bundles(a):
     load(a); out = Path(a.out_dir); good, okp, single, pair, S["alone_fail"] = pickle.load(open(out / "pairs.pkl", "rb"))
-    train = [c for c in good if c in G.TRAIN]; ix = {c: i for i, c in enumerate(train)}; adj = [0] * len(train)
+    train = [c for c in good if c in S["train"]]; ix = {c: i for i, c in enumerate(train)}; adj = [0] * len(train)
     for x, y in okp:
         if x in ix and y in ix: adj[ix[x]] |= 1 << ix[y]; adj[ix[y]] |= 1 << ix[x]
     def enum(cur, cand, k, acc):
@@ -108,6 +127,66 @@ def cmd_bundles(a):
 
 
 def cmd_draw(a):
+    if S.get("v2", not getattr(a, "v1", False)): return cmd_draw_v2(a)
+    return cmd_draw_v1(a)
+
+
+def cmd_draw_v2(a):
+    """v2 draw (CONTROLLABILITY_V2_PROPOSAL.md): rows of 6 or 7 units as in v1 (language share, separator cap, a bundle used at most
+    `reuse` times), but each row starts from the least-used non-insert unit, so the units that fit few bundles are not starved;
+    insert units fill the rest. Then every unit becomes an instance drawn on the row's own trace (values, a training wording),
+    re-drawn up to 20 times until an untranslated row passes its graders on its own trace."""
+    load(a); out = Path(a.out_dir); rules, res = pickle.load(open(out / "bundles.pkl", "rb")); ix = {c: i for i, c in enumerate(rules)}
+    L = {i for i, c in enumerate(rules) if c.startswith("lang:")}; inc = {i for i, c in enumerate(rules) if c.startswith("v2:") and F.is_insert(c)}
+    SEP = {ix[c] for c in ("v2:word_sep.x",) if c in ix}; N = a.n; SEP_CAP = int(N * a.sep_share)
+    V = {k: [c for c, ok in res[k] if ok] for k in res}
+    en = {k: [c for c in V[k] if not L & set(c)] for k in V}; lg = {k: [c for c in V[k] if L & set(c)] for k in V}
+    random.seed(a.seed); use = Counter(); reuse = Counter(); lang_use = Counter(); core = [i for i in range(len(rules)) if i not in L and i not in inc]
+    def draw(pool, n, kind, extra):
+        by = {}
+        for c in pool:
+            for i in c: by.setdefault(i, []).append(c)
+        rows = []
+        for _ in range(n):
+            ok = lambda c: reuse[c] < a.reuse and all(use[i] < SEP_CAP for i in SEP & set(c))
+            cand = []
+            for u in sorted((i for i in core if i in by), key=lambda i: (use[i], random.random())):
+                cand = [c for c in random.sample(by[u], min(1500, len(by[u]))) if ok(c)]
+                if cand: break
+            cand = cand or [c for c in random.sample(pool, min(1500, len(pool))) if ok(c)]
+            if kind == "lang":
+                lo = min(lang_use[i] for i in L); cand = [c for c in cand if lang_use[next(i for i in c if i in L)] == lo] or cand
+            b = min(cand, key=lambda c: (len(inc & set(c)), sum(use[i] ** 2 for i in c if i not in L and i not in inc) / max(1, len([i for i in c if i not in L and i not in inc])),
+                                         sum(use[i] for i in c if i in inc)))      # fewest insert rules first, then balance
+            reuse[b] += 1; use.update(i for i in b if i not in L); lang_use.update(i for i in b if i in L)
+            rows.append(dict(kind=kind, constraints=len(b) + extra, rules=[rules[i] for i in b] + (["lang:en"] if extra else []), inserts=len(inc & set(b))))
+        return rows
+    n_lang = int(N * a.lang_share); n_en_lang = n_lang // 5; n_tr = n_lang - n_en_lang; n_plain = N - n_lang
+    rows = (draw(en[6], n_plain // 2, "plain", 0) + draw(en[7], n_plain - n_plain // 2, "plain", 0) + draw(lg[6], n_tr // 2, "lang", 0) + draw(lg[7], n_tr - n_tr // 2, "lang", 0)
+            + draw(en[5], n_en_lang // 2, "lang_en", 1) + draw(en[6], n_en_lang - n_en_lang // 2, "lang_en", 1))
+    random.shuffle(rows); src = random.Random(a.question_seed).sample(S["src"], N); final = []; redraws = Counter()
+    for i, (d, r) in enumerate(zip(rows, src)):
+        rnd = random.Random(f"{a.question_seed}:{i}:v2")
+        for attempt in range(20):
+            rl = [F.instantiate(c, rnd, r["reasoning"]) if c.startswith("v2:") else c for c in d["rules"]]
+            strs = [x for x in (F.insert_string(c) for c in rl if c.startswith("v2:")) if x]
+            if len(strs) != len(set(strs)) or any(x in y for x in strs for y in strs if x != y): redraws["row"] += 1; continue   # one string per insert rule in a row
+            if d["kind"] == "lang": break
+            b = [x for x in rl if not x.startswith("lang:")]
+            try: t, args = G.apply(b, r); good = not G.grade_all(b, t, args, G.question(r))
+            except Exception: good = False
+            if good: break
+            redraws["row"] += 1
+        random.Random(f"{a.question_seed}:{i}").shuffle(rl)
+        final.append(dict(row=i, sample_id=r["sample_id"], kind=d["kind"], constraints=d["constraints"], inserts=d["inserts"], rules=rl, question=G.question(r)))
+    json.dump(dict(version=a.version, seed=a.question_seed, v2=True, rows=final), open(out / "draw.json", "w"), indent=0, ensure_ascii=False)
+    u = sorted((use[i], rules[i]) for i in range(len(rules)) if i not in L)
+    print(f"rows {N}; distinct unit bundles {len(reuse)}; constraints {sorted(Counter(r['constraints'] for r in final).items())}; language rows {sum(r['kind'] != 'plain' for r in final)}; value re-draws {redraws['row']}")
+    print("unit usage (non-insert): least", [x for x in u if ix[x[1]] not in inc][:4], "| most", [x for x in u if ix[x[1]] not in inc][-4:])
+    print("insert units:", [x for x in u if ix[x[1]] in inc]); print(f"-> {out / 'draw.json'}")
+
+
+def cmd_draw_v1(a):
     """Balanced draw: half the rows with 6 constraints and half with 7; a language rule in `lang_share` of rows, five languages in
     equal shares with English among them; each word separator in at most `sep_share` of rows; a bundle used at most `reuse` times."""
     load(a); out = Path(a.out_dir); rules, res = pickle.load(open(out / "bundles.pkl", "rb")); ix = {c: i for i, c in enumerate(rules)}
@@ -171,7 +250,7 @@ def cmd_verify(a, quiet=False):
     unusable = sum(1 for r in allrows if r.get("think_status") != "ok" or not (r.get("reasoning") or "").strip()) / max(1, len(allrows))
     notes.append(f"traces: {len(allrows)}; unusable (unclosed or empty) {unusable:.1%}")
     if unusable > MAX_UNUSABLE: fails.append(f"{unusable:.1%} of the traces are unusable (limit {MAX_UNUSABLE:.0%})")
-    alone = {c: check([c], 30)[0] for c in S["all"] if c in G.TRAIN}
+    alone = {c: check([c], 30)[0] for c in S["all"] if c in S["train"]}
     low = {c: round(v, 2) for c, v in alone.items() if v < 1}
     notes.append("training rules that fail alone on some of 30 test traces: " + (json.dumps(low) if low else "none"))
     for c, v in low.items():
@@ -195,7 +274,9 @@ def cmd_verify(a, quiet=False):
     notes.append(f"draw rows: {len(d['rows'])}; without a usable trace {miss}; untranslated rows built and graded {n}; failing {sum(bad.values())} {dict(bad) if bad else ''}")
     if miss: fails.append(f"{miss} draw rows have no usable trace for this model")
     if n and sum(bad.values()) / n > MAX_ROW_FAIL: fails.append(f"{sum(bad.values())} of {n} untranslated rows fail a grader (limit {MAX_ROW_FAIL:.0%})")
-    stray = sorted(c for c in used if c != "lang:en" and c not in G.TRAIN and c not in G.DUPW)
+    stray = sorted(c for c in used if c != "lang:en" and c not in G.TRAIN and c not in G.DUPW and not (c.startswith("v2:") and c.split("#", 1)[0] in F.UNITS and "#" in c))
+    held_forms = sorted(c for c in used if c.startswith("v2:") and "#" in c and F.excluded(F.parse(c)[0].name, F.parse(c)[3]))
+    if held_forms: fails.append(f"the draw contains the exact form of a held-out rule: {held_forms[:3]}")
     if stray: fails.append(f"the draw uses rules that are not training rules: {stray}")
     if (out / "bundles.pkl").exists():
         train, res = pickle.load(open(out / "bundles.pkl", "rb"))
@@ -231,7 +312,9 @@ def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     def add(name, fn):
         p = sub.add_parser(name); p.set_defaults(fn=fn); p.add_argument("--rollouts", required=True); p.add_argument("--out-dir", required=True)
-        p.add_argument("--mt-cache", default=None); p.add_argument("--translate", action="store_true"); p.add_argument("--no-protect", action="store_true"); return p
+        p.add_argument("--mt-cache", default=None); p.add_argument("--translate", action="store_true"); p.add_argument("--no-protect", action="store_true")
+        p.add_argument("--v1", action="store_true", help="the old fixed v1 rules instead of the v2 rule families (the default)")
+        p.add_argument("--v2", action="store_true", help="accepted for old commands; v2 is the default"); return p
     add("pairs", cmd_pairs)
     p = add("bundles", cmd_bundles); p.add_argument("--k", type=int, nargs="+", default=[5, 6, 7]); p.add_argument("--procs", type=int, default=8); p.add_argument("--traces", type=int, default=20)
     p = add("draw", cmd_draw); p.add_argument("--n", type=int, default=900); p.add_argument("--seed", type=int, default=0); p.add_argument("--question-seed", type=int, default=20261124)

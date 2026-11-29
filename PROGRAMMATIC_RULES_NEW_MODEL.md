@@ -3,6 +3,12 @@
 Read this before building a controllability training set for a model that has not been checked. The build refuses to
 run until the checks below have passed for that model.
 
+**Default recipe: v2 rule families (since 29 November 2026).** `check_programmatic_pool.py` draws v2 family instances
+(`src/cotctl/sft/families.py`: values and one of three wordings drawn per row) unless `--v1` is given; `verify` follows
+whatever the draw was built with. `run_programmatic_eval.py` evaluates every family unit on 25 questions by default
+(`--v2-per-unit 0` to skip). Why v2: `results/rl_local/QWEN3_8B_V1_VS_V2.md`; what changed and the open problems
+(inclusion rules collapse, treated targets longer than the control's): `results/rl_local/CONTROLLABILITY_V2_CHANGES_AND_CONFOUNDS.pdf`.
+
 ## Why a check is needed
 
 The rules are the same for every model, but they are applied to the model's own reasoning traces, and each model lays

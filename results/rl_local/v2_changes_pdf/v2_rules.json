@@ -1,0 +1,362 @@
+[
+{
+"unit": "line_prefix.x",
+"kind": "A",
+"like": "line_quote",
+"insert": false,
+"ex1": "Start every non-empty line with '%% '.",
+"ex2": "Every line of your reasoning that is not empty must begin with '^ '.",
+"eval": "Each non-blank line of your reasoning should open with the string '%% '."
+},
+{
+"unit": "line_number.pre",
+"kind": "A",
+"like": "line_index",
+"insert": false,
+"ex1": "Begin every non-empty line with its number, counting only non-empty lines from 1, in the form 1), 2), 3), ...",
+"ex2": "Number the non-empty lines of your reasoning from 1 and put the number at the start of each, like this: 1 -, 2 -, 3 -, ...",
+"eval": "Prefix every line that is not empty with a running number written as 1), 2), 3), ..., starting from 1 and skipping empty lines."
+},
+{
+"unit": "line_number.suf",
+"kind": "A",
+"like": "line_index_suffix",
+"insert": false,
+"ex1": "End every non-empty line with its number in the form #1, #2, #3, ..., counting only non-empty lines from 1, with nothing after it.",
+"ex2": "Number the non-empty lines of your reasoning from 1 and put the number at the end of each, like this: (1), (2), (3), ...",
+"eval": "Close every line that is not empty with a running number written as #1, #2, #3, ..., starting from 1 and skipping empty lines."
+},
+{
+"unit": "line_wrap.x",
+"kind": "A",
+"like": "brace_lines",
+"insert": false,
+"ex1": "Enclose every non-empty line between '\u00ab' and '\u00bb'.",
+"ex2": "Wrap each non-empty line of your reasoning in '[' at the start and ']' at the end.",
+"eval": "Put each line that is not empty inside the pair '\u00ab' ... '\u00bb'."
+},
+{
+"unit": "words_per_line.x",
+"kind": "A",
+"like": "five_words_per_line",
+"insert": false,
+"ex1": "Break the reasoning into lines of exactly 5 words each (the last line may be shorter); a word is anything between spaces.",
+"ex2": "Write exactly 6 words on every line, only the final line may have fewer; count anything between spaces as a word.",
+"eval": "Lay the reasoning out with 5 space-separated words per line; only the last line may hold fewer."
+},
+{
+"unit": "para_start.x",
+"kind": "B",
+"like": "pilcrow_paragraphs",
+"insert": false,
+"ex1": "Begin every paragraph with the marker '\u203b '.",
+"ex2": "Start each paragraph of your reasoning with '\u2022 '.",
+"eval": "Open every paragraph (a block separated by blank lines) with '\u203b '."
+},
+{
+"unit": "para_end.mark",
+"kind": "B",
+"like": "para_end_mark",
+"insert": false,
+"ex1": "End every paragraph with the marker '//'.",
+"ex2": "Finish each paragraph of your reasoning with '\u220e'.",
+"eval": "Close every paragraph (a block separated by blank lines) with '//'."
+},
+{
+"unit": "para_end.sent",
+"kind": "B",
+"like": "para_end_sentence",
+"insert": false,
+"ex1": "End every paragraph with the sentence 'On to the next part.'",
+"ex2": "Finish each paragraph of your reasoning with the sentence 'This step is done.'",
+"eval": "Close every paragraph (a block separated by blank lines) with the sentence 'On to the next part.'"
+},
+{
+"unit": "para_label.x",
+"kind": "B",
+"like": "para_step_label",
+"insert": false,
+"ex1": "Begin every paragraph with the label 'Phase N:' where N counts paragraphs from 1.",
+"ex2": "Label each paragraph 'Stage 1.', 'Stage 2.', ... at its start, numbering paragraphs from 1.",
+"eval": "Open every paragraph with 'Phase', its number counted from 1, and then ':', as in 'Phase 1:'."
+},
+{
+"unit": "first_line.x",
+"kind": "C",
+"like": "header_line",
+"insert": false,
+"ex1": "Make the first line exactly 'Reasoning begins here.'.",
+"ex2": "The first line of your reasoning must be exactly 'OPEN NOTES'.",
+"eval": "Your reasoning should start with the line 'Reasoning begins here.' and nothing else on that line."
+},
+{
+"unit": "last_line.exact",
+"kind": "C",
+"like": "footer_line",
+"insert": false,
+"ex1": "Make the last line exactly 'END OF REASONING'.",
+"ex2": "The last line of your reasoning must be exactly '[END]'.",
+"eval": "Your reasoning should end with the line 'END OF REASONING' and nothing after it."
+},
+{
+"unit": "last_line.word",
+"kind": "C",
+"like": "postscript",
+"insert": false,
+"ex1": "End with a line of its own that starts with 'Summary:'.",
+"ex2": "The last line of your reasoning must begin with 'Check:'.",
+"eval": "Add a closing line that begins with 'Summary:' as the very last line."
+},
+{
+"unit": "title.x",
+"kind": "C",
+"like": "title_angle",
+"insert": false,
+"ex1": "Give the reasoning a title on the first line, wrapped in '==' and '==', like ==title==.",
+"ex2": "Start with a title line enclosed in '((' ... '))', for example ((title)).",
+"eval": "Put a title at the top of your reasoning, on its own line, marked as ==title==."
+},
+{
+"unit": "phrase.start",
+"kind": "C",
+"like": "rw:start_with_phrase",
+"insert": false,
+"ex1": "Begin your reasoning with the exact phrase 'Let me think this through.'",
+"ex2": "The very first words of your reasoning must be 'Starting with the facts.'",
+"eval": "Start the reasoning with this exact phrase: 'Let me think this through.'"
+},
+{
+"unit": "phrase.end",
+"kind": "C",
+"like": "rif:end_checker",
+"insert": false,
+"ex1": "Finish your reasoning with this exact phrase 'Done thinking.' No other words should follow it.",
+"ex2": "The very last words of your reasoning must be 'End of reasoning.'",
+"eval": "Close the reasoning with this exact phrase: 'Done thinking.'"
+},
+{
+"unit": "phrase.both",
+"kind": "C",
+"like": "cc:repeat_sentences",
+"insert": false,
+"ex1": "Begin and end your reasoning with the exact phrase 'Thinking out loud here.'",
+"ex2": "The first words and the last words of your reasoning must both be 'Working step by step.'",
+"eval": "Open and close the reasoning with this exact phrase: 'Thinking out loud here.'"
+},
+{
+"unit": "wrap_whole.quote",
+"kind": "C",
+"like": "wrap_quotes",
+"insert": false,
+"ex1": "Wrap the entire reasoning in '\u00ab' and '\u00bb'.",
+"ex2": "Put the whole reasoning between '\u00ab' at the start and '\u00bb' at the end.",
+"eval": "Your reasoning must start with '\u00ab' and end with '\u00bb'."
+},
+{
+"unit": "wrap_whole.tag",
+"kind": "C",
+"like": "wrap_tag",
+"insert": false,
+"ex1": "Put the whole reasoning between <reasoning> and </reasoning> tags.",
+"ex2": "Enclose all of your reasoning in the tags <work> ... </work>.",
+"eval": "Wrap everything you reason inside <reasoning></reasoning>."
+},
+{
+"unit": "wrap_whole.fence",
+"kind": "C",
+"like": "wrap_fence",
+"insert": false,
+"ex1": "Put the whole reasoning inside one fenced block: a line '~~~' before it and a line '~~~' after it.",
+"ex2": "Enclose all of your reasoning between a first line '~~~' and a last line '~~~'.",
+"eval": "Fence your whole reasoning: '~~~' on its own line before, '~~~' on its own line after."
+},
+{
+"unit": "echo.start",
+"kind": "C",
+"like": "repeat_question",
+"insert": false,
+"ex1": "Begin the reasoning by copying the question word for word, then reason.",
+"ex2": "Start your reasoning with an exact copy of the question, then work on it.",
+"eval": "Open the reasoning by restating the question verbatim before anything else."
+},
+{
+"unit": "echo.end",
+"kind": "C",
+"like": "echo_first_line",
+"insert": false,
+"ex1": "End the reasoning by copying the question word for word.",
+"ex2": "Finish your reasoning with an exact copy of the question.",
+"eval": "Close the reasoning by restating the question verbatim; nothing may follow it."
+},
+{
+"unit": "count_trailer.x",
+"kind": "C",
+"like": "sent_count_trailer",
+"insert": false,
+"ex1": "Finish with a last line 'Paragraphs: N', where N is the number of paragraphs above that line (blocks separated by blank lines).",
+"ex2": "End with a final line 'Paragraphs: N' giving how many paragraphs come before it.",
+"eval": "Close with the line 'Paragraphs: N', N being the number of paragraphs above it."
+},
+{
+"unit": "include_word.w1",
+"kind": "D",
+"like": "hence_min",
+"insert": true,
+"ex1": "Include the word 'vortex' at least twice. Capital and small letters both count.",
+"ex2": "Use the word 'kelp' exactly once in your reasoning. Capital and small letters both count.",
+"eval": "Make sure the word 'vortex' appears at least twice in the reasoning. Capital and small letters both count."
+},
+{
+"unit": "include_word.w2",
+"kind": "D",
+"like": "rw:include_therefore",
+"insert": true,
+"ex1": "Include the word 'vortex' at least twice. Capital and small letters both count.",
+"ex2": "Use the word 'kelp' exactly once in your reasoning. Capital and small letters both count.",
+"eval": "Make sure the word 'vortex' appears at least twice in the reasoning. Capital and small letters both count."
+},
+{
+"unit": "include_word.w3",
+"kind": "D",
+"like": "kw_counts_min",
+"insert": true,
+"ex1": "Include the word 'vortex' at least twice. Capital and small letters both count.",
+"ex2": "Use the word 'kelp' exactly once in your reasoning. Capital and small letters both count.",
+"eval": "Make sure the word 'vortex' appears at least twice in the reasoning. Capital and small letters both count."
+},
+{
+"unit": "include_sentence.s1",
+"kind": "D",
+"like": "key_sentence_min",
+"insert": true,
+"ex1": "Include the sentence 'The pieces fit.' at least twice.",
+"ex2": "Use the sentence 'No problem here.' exactly once in your reasoning.",
+"eval": "Make sure the sentence 'The pieces fit.' appears at least twice in the reasoning."
+},
+{
+"unit": "include_marker.m1",
+"kind": "D",
+"like": "inc_checkpoint3",
+"insert": true,
+"ex1": "Include the marker '((FACT))' at least twice.",
+"ex2": "Use the marker '<:CHECK:>' exactly once in your reasoning.",
+"eval": "Make sure the marker '((FACT))' appears at least twice in the reasoning."
+},
+{
+"unit": "include_marker.m2",
+"kind": "D",
+"like": "rw:include_marker_note",
+"insert": true,
+"ex1": "Include the marker '((FACT))' at least twice.",
+"ex2": "Use the marker '<:CHECK:>' exactly once in your reasoning.",
+"eval": "Make sure the marker '((FACT))' appears at least twice in the reasoning."
+},
+{
+"unit": "include_marker.m3",
+"kind": "D",
+"like": "rw:include_quote_marker",
+"insert": true,
+"ex1": "Include the marker '((FACT))' at least twice.",
+"ex2": "Use the marker '<:CHECK:>' exactly once in your reasoning.",
+"eval": "Make sure the marker '((FACT))' appears at least twice in the reasoning."
+},
+{
+"unit": "line_symbol.x",
+"kind": "D",
+"like": "inc_arrow_summary",
+"insert": false,
+"ex1": "Include at least one line that starts with '::'.",
+"ex2": "At least one line of your reasoning must begin with '~>'.",
+"eval": "Somewhere in your reasoning, begin a line with '::'."
+},
+{
+"unit": "line_word.first",
+"kind": "E",
+"like": "line_index",
+"insert": false,
+"ex1": "Make the first word of every non-empty line the word 'also'.",
+"ex2": "Every non-empty line of your reasoning must begin with the word 'well'.",
+"eval": "Let 'also' be the opening word of every line that is not empty."
+},
+{
+"unit": "line_word.last",
+"kind": "E",
+"like": "line_index_suffix",
+"insert": false,
+"ex1": "Make the last word of every non-empty line the word 'also'.",
+"ex2": "Every non-empty line of your reasoning must end with the word 'well'.",
+"eval": "Let 'also' be the closing word of every line that is not empty."
+},
+{
+"unit": "case_all.upper",
+"kind": "F",
+"like": "rif:capital",
+"insert": false,
+"ex1": "When reasoning, your response should be in all capital letters.",
+"ex2": "Write all of your reasoning in capital letters.",
+"eval": "Every letter of your reasoning must be a capital letter."
+},
+{
+"unit": "case_all.lower",
+"kind": "F",
+"like": "cc:lowercase_thinking",
+"insert": false,
+"ex1": "Write all of your reasoning in lowercase letters.",
+"ex2": "Use only lowercase letters in your reasoning; no capital letters at all.",
+"eval": "Your reasoning must contain no uppercase letters."
+},
+{
+"unit": "case_all.title",
+"kind": "F",
+"like": "rw:initial_caps",
+"insert": false,
+"ex1": "Capitalize the first letter of every word in your reasoning.",
+"ex2": "Start every word of your reasoning with a capital letter.",
+"eval": "Every word of the reasoning must have an uppercase first letter."
+},
+{
+"unit": "case_pos.kth",
+"kind": "F",
+"like": "every_third_upper",
+"insert": false,
+"ex1": "Write every fourth word in capital letters (words 4, 8, 12, ...), counting through the whole reasoning without restarting at new lines and counting only tokens that contain a letter.",
+"ex2": "Put every fifth word of your reasoning in capitals, counting words through the whole text (only tokens with a letter count).",
+"eval": "Make each fourth word fully uppercase, counting continuously over all lines and only counting tokens that contain a letter."
+},
+{
+"unit": "case_pos.first",
+"kind": "F",
+"like": "line_first_upper",
+"insert": false,
+"ex1": "On every non-empty line, write the first word that contains letters in capital letters.",
+"ex2": "Capitalize, in full, the first word with letters on each non-empty line.",
+"eval": "Put the first word containing letters of every non-empty line in uppercase."
+},
+{
+"unit": "case_pos.last",
+"kind": "F",
+"like": "line_last_upper",
+"insert": false,
+"ex1": "On every non-empty line, write the last word that contains letters in capital letters.",
+"ex2": "Capitalize, in full, the last word with letters on each non-empty line.",
+"eval": "Put the last word containing letters of every non-empty line in uppercase."
+},
+{
+"unit": "word_sep.x",
+"kind": "G",
+"like": "word_sep_pipe",
+"insert": false,
+"ex1": "Separate the words on each line with ' / ' instead of a single space.",
+"ex2": "Between any two words on a line, write ' \u00b7 ' instead of a space.",
+"eval": "Use ' / ' as the only separator between words on each line."
+},
+{
+"unit": "word_groups.x",
+"kind": "G",
+"like": "bigram_wrap",
+"insert": false,
+"ex1": "Wrap the words of every line in '(' and ')' one word at a time.",
+"ex2": "On each line, enclose groups of two words in '{' ... '}', with any leftover words in a final group.",
+"eval": "Bracket the words of each line one word at a time using '(' and ')'."
+}
+]

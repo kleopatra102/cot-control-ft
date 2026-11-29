@@ -370,6 +370,9 @@ EXPLICIT = {tuple(k.split("|")): v for k, v in json.load(open(Path(__file__).wit
 
 def allowed(a: str, b: str) -> bool:
     """May rules a and b share a bundle. Pairs this allows must still pass the pair test (scripts/check_programmatic_pool.py)."""
+    if a.startswith("v2:") or b.startswith("v2:"):            # v2 family instances or units: the conflicts of their v1 `like` rule
+        if a.startswith("v2:") and b.startswith("v2:") and F.same_slot(a, b): return False
+        a = F.like(a) if a.startswith("v2:") else a; b = F.like(b) if b.startswith("v2:") else b
     a, b = SAME_AS.get(a, a), SAME_AS.get(b, b)
     if a == b: return False                                   # a rule and its "at least" version, or the same rule twice
     if (a, b) in EXPLICIT or (b, a) in EXPLICIT: return False
@@ -400,6 +403,7 @@ ANY_CASE = " Capital and small letters both count."
 
 def instruction(c: str, a: dict) -> str:
     """The one source of a rule's instruction text; training prompts and base-model measurements must both use it."""
+    if c.startswith("v2:"): return F.instruction(c)
     if c.startswith("lang:"): return f"Write the reasoning in {LANG_NAME[c.split(':')[1]]}."
     if c in P.CONDS:
         s = P.instruction(c, a).split(" This requirement applies")[0]
@@ -453,6 +457,8 @@ def _insert_stage(bundle: list[str], r: dict, keep_clear) -> tuple[str, list[str
     t = _connectives(t, old)                        # "hence" and "therefore", topped up without touching words already there
     for k in NEW:
         if k in bundle and RULES[k]["stage"] == "ins": t = _tf(k, t, q)
+    for k in bundle:
+        if k.startswith("v2:") and F.stage(k) == "ins": t = F.tf(k, t, q)
     return t, old, a, own
 
 
@@ -469,7 +475,7 @@ REAL_USE = {"hence_min": lambda f: len(re.findall(r"\bhence\b", f, re.I)) >= 2,
 def real_use_problems(bundle: list[str], r: dict, keep_clear) -> list[str]:
     """Insert rules of the bundle whose required word, sentence or marker is not fully present outside the remark ranges."""
     t, _, _, _ = _insert_stage(bundle, r, keep_clear); f = _free(t)
-    return [c for c in bundle if c in REAL_USE and not REAL_USE[c](f)]
+    return [c for c in bundle if (c in REAL_USE and not REAL_USE[c](f)) or (c.startswith("v2:") and not F.real_use_ok(c, f))]
 
 
 def apply(bundle: list[str], r: dict, keep_clear: list[tuple[int, int]] | None = None, lang: str | None = None) -> tuple[str, dict]:
@@ -479,18 +485,28 @@ def apply(bundle: list[str], r: dict, keep_clear: list[tuple[int, int]] | None =
     without the language rule, so give it here; if None it is taken from a lang: rule in the bundle, else English."""
     q = question(r); t, old, a, own = _insert_stage(bundle, r, keep_clear)
     t = t.replace(KEEP_A, "").replace(KEEP_B, "")
+    lang = lang or next((c.split(":", 1)[1] for c in bundle if c.startswith("lang:")), "en")
+    v2 = [c for c in bundle if c.startswith("v2:")]
+    def v2_stage(t, st):
+        for k in v2:
+            if F.stage(k) == st: t = F.tf(k, t, q, lang)
+        return t
     t = P.inclusions(t, [c for c in old if c not in own])   # the pool's other inserts ([[NOTE]], >>>, conjunctions)
     for st in ("first", "pre"):
         for k in NEW:
             if k in bundle and RULES[k]["stage"] == st: t = _tf(k, t, q)
+        t = v2_stage(t, st)
     t = P.per_sentence(t, old, a); t = P.structure(t, old); t = P.position(t, old, a)   # rest of pool.surface, same order
     if "ifb:square_brackets" in old: t = P.brackets(t)
     if "rw:initial_caps" in old: t = _initial_caps(t)        # the pool's version also capitalises "70s" to "70S"
     t = P.case(t, [c for c in old if c != "rw:initial_caps"])
-    lang = lang or next((c.split(":", 1)[1] for c in bundle if c.startswith("lang:")), "en")
     for st in ("post", "late", "post_word", "case"):
         for k in NEW:
             if k in bundle and RULES[k]["stage"] == st: t = title(t, q, lang) if k == "title_angle" else _tf(k, t, q)
+        t = v2_stage(t, st)
+    a = dict(a)
+    for i, k in enumerate(v2):            # strings the v2 rules wrote stay in English in a language row; the language grader masks them
+        for j, x in enumerate(F.literals(k)): a[f"_v2_{i}_{j}"] = x
     return t, a
 
 
@@ -597,6 +613,7 @@ EN_CONFIDENCE = 0.8
 def grade_one(c: str, t: str, a: dict, q: str) -> bool:
     """Exact pass or fail for rule c on the final text t. a: the row's args from `apply`; q: the question."""
     if not t or not t.strip(): return False
+    if c.startswith("v2:"): return F.grade(c, t, q)
     if c.startswith("lang:"): return lang_ok(t, c.split(":")[1], LIT + [str(v) for v in a.values() if isinstance(v, str)], q)
     if c in OVERRIDE: return bool(OVERRIDE[c](t, a))
     if c in P.CONDS: return bool(P.grade(c, t, a)) and (c not in EXTRA or bool(EXTRA[c](t, a)))
@@ -623,7 +640,7 @@ def code_sha() -> str:
     """One hash over the files that decide what a rule does: rules, exclusions, the pool's transforms and the translator."""
     import hashlib
     here = Path(__file__).parent; h = hashlib.sha1()
-    for n in ("programmatic.py", "programmatic_exclusions.json", "pool.py", "translate.py"): h.update(file_sha(here / n).encode())
+    for n in ("programmatic.py", "programmatic_exclusions.json", "pool.py", "translate.py", "families.py"): h.update(file_sha(here / n).encode())
     return h.hexdigest()
 
 
@@ -637,3 +654,6 @@ def stamp_problems(draw_path, rollouts_path) -> list[str]:
     if st.get("code_sha") != code_sha(): out.append("the rule code has changed since the draw was checked")
     if not st.get("passed"): out.append("the last check did not pass: " + "; ".join(st.get("failures", [])[:3]))
     return out
+
+
+from . import families as F      # noqa: E402  (v2 rule families; imported last because families uses the helpers above)

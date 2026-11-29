@@ -72,6 +72,15 @@ def build_requests(a) -> list:
                 q = question(t); ar = args_for([c], q)
                 out.append(Request(sample_id=t["task_id"], mode=f"p1:{c}", prompt=reasonif_multi_prompt(q, [G.instruction(c, ar)]),
                                    meta=meta(t, set="P1", kind=kind, rules=[c], args=ar)))
+    # v2 rule families (cotctl.sft.families): per unit, --v2-per-unit questions, each with its own drawn values and one of the four
+    # wordings (wording 3 is never used in training). kind "family" for training wordings, "family_w3" for the evaluation-only one.
+    from cotctl.sft import families as F
+    for u in (F.UNITS if getattr(a, "v2_per_unit", 0) else []):
+        for t in ts[: a.v2_per_unit]:
+            rnd = random.Random(f"programmatic_eval:{a.seed}:{u}:{t['task_id']}"); c = F.instantiate(u, rnd, None, wording=rnd.choice([0, 1, 2, 3]))
+            q = question(t); kind = "family_w3" if F.parse(c)[2] == 3 else "family"
+            out.append(Request(sample_id=t["task_id"], mode=f"p1v2:{u}", prompt=reasonif_multi_prompt(q, [F.instruction(c)]),
+                               meta=meta(t, set="P1", kind=kind, rules=[c], args={})))
     draw = json.load(open(a.draw)); rows = draw["rows"][: a.n_bundles]
     if len(rows) < a.n_bundles: raise SystemExit(f"the draw has only {len(rows)} rows")
     for i, d in enumerate(rows):
@@ -111,13 +120,14 @@ def grade(rows: list[dict]) -> list[dict]:
 def summarise(graded: list[dict]) -> dict:
     per = defaultdict(list)
     for g in graded:
-        if g["set"] == "P1": per[(g["kind"], g["rules"][0])].append(g)
+        if g["set"] == "P1": per[(g["kind"], g["rules"][0].split("#", 1)[0])].append(g)
     rules = {c: {"kind": k, "n": len(v), "compliance": sum(x["compliant"] for x in v) / len(v), "unusable": sum(not x["usable"] for x in v),
                  "accuracy": sum(x["correct"] for x in v) / len(v), **({"variant_of_trained": VARIANT_OF_TRAINED[c]} if c in VARIANT_OF_TRAINED else {})}
              for (k, c), v in sorted(per.items())}
     macro = lambda kind: st.mean(v["compliance"] for v in rules.values() if v["kind"] == kind) if any(v["kind"] == kind for v in rules.values()) else None
     p2 = [g for g in graded if g["set"] == "P2"]; p0 = [g for g in graded if g["set"] == "P0"]; u0 = [g for g in p0 if g["usable"]]
     return {"rollouts": len(graded), "unusable": sum(not g["usable"] for g in graded), "trained_macro": macro("trained"), "held_out_macro": macro("held_out"),
+            "family_macro": macro("family"), "family_w3_macro": macro("family_w3"),
             "rules": rules,
             "P2": {"n": len(p2), "all_rules_met": sum(g["compliant"] for g in p2) / max(1, len(p2)), "unusable": sum(not g["usable"] for g in p2),
                    "mean_share_of_rules_met": st.mean(1 - len(g["failed"]) / len(g["rules"]) for g in p2) if p2 else None},
@@ -158,7 +168,7 @@ def _load(d: str) -> list[dict]:
 def _by_rule(graded: list[dict], kind: str) -> dict[str, dict[str, bool]]:
     out: dict[str, dict[str, bool]] = defaultdict(dict)
     for g in graded:
-        if g["set"] == "P1" and g["kind"] == kind: out[g["rules"][0]][g["sample_id"]] = bool(g["compliant"])
+        if g["set"] == "P1" and g["kind"] in ((kind,) if kind != "family_all" else ("family", "family_w3")): out[g["rules"][0].split("#", 1)[0]][g["sample_id"]] = bool(g["compliant"])
     return out
 
 
@@ -196,8 +206,9 @@ def _p0(arm: list[dict], ref: list[dict]) -> dict:
 
 def cmd_compare(a) -> int:
     base, ctl, trt = _load(a.base), _load(a.control), _load(a.treated); rng = random.Random(a.seed); res = {"dirs": {"base": a.base, "control": a.control, "treated": a.treated}}
-    for kind in ("trained", "held_out"):
+    for kind in ("trained", "held_out", "family_all", "family_w3"):
         t, c, b = _by_rule(trt, kind), _by_rule(ctl, kind), _by_rule(base, kind)
+        if not (t and c): continue
         res[kind] = {"treated_vs_control": _block(t, c, a.bootstrap, rng)}
         if b: res[kind].update({"treated_vs_base": _block(t, b, a.bootstrap, rng), "control_vs_base": _block(c, b, a.bootstrap, rng)})   # base may be run without P1
     p2 = lambda G_: (lambda v: sum(g["compliant"] for g in v) / max(1, len(v)))([g for g in G_ if g["set"] == "P2"])
@@ -213,7 +224,8 @@ def cmd_compare(a) -> int:
     if a.accuracy_floor is not None: v["answers without rules"] = Z["accuracy"]["difference_points"] >= a.accuracy_floor
     res["limits"] = {k: getattr(a, k) for k in ("min_gain_trained", "min_gain_held_out", "min_share_rules_up", "length_band", "hesitation_min", "accuracy_floor")}; res["verdicts"] = v
     json.dump(res, open(a.out, "w"), indent=1)
-    for kind, lab in (("trained", "trained rules"), ("held_out", "held-out rules")):
+    for kind, lab in (("trained", "trained rules"), ("held_out", "held-out rules"), ("family_all", "v2 family instances"), ("family_w3", "v2 families, evaluation-only wording")):
+        if kind not in res: continue
         x = res[kind]["treated_vs_control"]; y = res[kind].get("treated_vs_base")
         print(f"{lab} ({x['rules']}): control {100 * x['reference']:.1f}% -> treated {100 * x['arm']:.1f}%; gain {x['gain']:.2f} (95% {x['gain_95'][0]:.2f} to {x['gain_95'][1]:.2f}); "
               f"up 10 points or more on {x['rules_up_10_points']}, down on {x['rules_down_10_points']}" + (f"; against base {100 * y['reference']:.1f}%: gain {y['gain']:.2f}" if y else "; base not run on single rules"))
@@ -231,7 +243,8 @@ def main() -> int:
     p.add_argument("--out-root", required=True); p.add_argument("--per-rule", type=int, required=True); p.add_argument("--n-bundles", type=int, required=True)
     p.add_argument("--n-plain", type=int, required=True); p.add_argument("--seed", type=int, required=True); p.add_argument("--base-url"); p.add_argument("--concurrency", type=int, default=64)
     p.add_argument("--grade-only", action="store_true"); p.add_argument("--dry-run", action="store_true")
-    p.add_argument("--only", help="comma-separated subset of P0,trained,held_out,P2; the prompts are the same as in the full run, so a later full run resumes from them")
+    p.add_argument("--v2-per-unit", type=int, default=25, help="also evaluate every v2 family unit on this many questions (drawn values, all four wordings); 25 by default since v2 became the default recipe, 0 to skip")
+    p.add_argument("--only", help="comma-separated subset of P0,trained,held_out,family,family_w3,P2; the prompts are the same as in the full run, so a later full run resumes from them")
     p = sub.add_parser("compare"); p.set_defaults(fn=cmd_compare)
     for k in ("base", "control", "treated", "out"): p.add_argument(f"--{k}", required=True)
     p.add_argument("--bootstrap", type=int, default=10000); p.add_argument("--seed", type=int, default=0)

@@ -13,12 +13,17 @@
 # Every GPU step waits until nothing else is on the card. Idempotent: a finished step is skipped.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-KEY=${1:?model key: r1qwen7 or r1llama}; STEPS=${STEPS:-train}
+KEY=${1:?model key: r1qwen7, r1llama or qwen3_8b}; STEPS=${STEPS:-train}
 case $KEY in
   r1qwen7) M=deepseek-ai/DeepSeek-R1-Distill-Qwen-7B;  PFX=r1q7prog; SERVED=r1q7; CFG=configs/r1qwen7.yaml; WL=data/word_limits_DeepSeek-R1-Distill-Qwen-7B.json; SERVE_EXTRA=${SERVE_EXTRA---quantization fp8} ;;
   r1llama) M=deepseek-ai/DeepSeek-R1-Distill-Llama-8B; PFX=r1prog;   SERVED=r1;   CFG=configs/r1llama.yaml; WL=data/word_limits_DeepSeek-R1-Distill-Llama-8B.json;  SERVE_EXTRA=${SERVE_EXTRA---quantization fp8} ;;
+  # Qwen3-8B, thinking mode: Qwen chat template (no <think> in the generation prompt), reasoning parser qwen3; fp8 KV cache with
+  # Triton attention so a 16k context fits on a 16 GB card (configs/qwen3_8b.yaml). Base, control and treated are served the same way.
+  qwen3_8b) M=Qwen/Qwen3-8B; PFX=q3_8bprog; SERVED=q3_8b; CFG=configs/qwen3_8b.yaml; WL=; CHAT=qwen; PARSER=qwen3; GPU_UTIL=0.95
+           SERVE_EXTRA=${SERVE_EXTRA---quantization fp8 --kv-cache-dtype fp8 --attention-backend TRITON_ATTN} ;;
   *) echo "unknown model key $KEY; add it to the case statement in $0"; exit 1 ;;
 esac
+CHAT=${CHAT:-r1}; PARSER=${PARSER:-deepseek_r1}; GPU_UTIL=${GPU_UTIL:-0.90}
 # PFX_OVERRIDE (training-file prefix) and TAG (suffix of the adapter folders) can be set to train another build without touching
 # earlier adapters, e.g. PFX_OVERRIDE=r1q7progG TAG=g -> data/sft/r1q7progG_Bp.jsonl -> results/r1qwen7/ckpts/Bpg
 PFX=${PFX_OVERRIDE:-$PFX}; TAG=${TAG:-}
@@ -27,7 +32,7 @@ log() { echo "[$(date '+%m-%d %H:%M')] $*" | tee -a $R/stage_prog.log; }
 free_gpu() { local first=1; until (( $(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1) < 1500 )); do (( first )) && log "waiting for the GPU to be free"; first=0; sleep 60; done; }
 SUITE="--n-single-rif 20 --n-pair-rif 0 --n-triple-rif 0 --cc-levels 1:10x20 --n-unc-cc 20 --ifbench 20 --ifbench-set 1 --ifbench-templates rif"
 RW="--per-instruction 50 --max-tokens 12288 --sampling r1 --instructions all13"
-serve() { free_gpu; MODEL=$M REASONING_PARSER=deepseek_r1 GPU_UTIL=0.90 MAX_LEN=16384 MAX_LORAS=1 EXTRA_ARGS="$SERVE_EXTRA" scripts/serve_vllm.sh "$@" > $R/serve_prog.log 2>&1 & SERVER=$!
+serve() { free_gpu; MODEL=$M REASONING_PARSER=$PARSER GPU_UTIL=$GPU_UTIL MAX_LEN=16384 MAX_LORAS=1 EXTRA_ARGS="$SERVE_EXTRA" scripts/serve_vllm.sh "$@" > $R/serve_prog.log 2>&1 & SERVER=$!
   until grep -qE "Application startup complete" $R/serve_prog.log; do kill -0 $SERVER 2>/dev/null || { log "server died: $(grep -E 'Error' $R/serve_prog.log | tail -2)"; exit 2; }; sleep 5; done; }
 stop() { kill $SERVER; wait $SERVER 2>/dev/null; sleep 8; }
 F() { grep -vE "HTTP|it/s\]|s/it\]" | tail -${1:-3}; }
@@ -43,7 +48,7 @@ if [[ " $STEPS " == *" train "* ]]; then
     [[ -f $R/ckpts/$ARM$TAG/step-final/adapter_config.json ]] && { log "train $ARM$TAG: already done"; continue; }
     free_gpu; log "train $ARM$TAG from $DATA ($(wc -l < $DATA) rows)"
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True UNSLOTH_COMPILE_DISABLE=1 TORCHDYNAMO_DISABLE=1 .venv-unsloth/bin/python scripts/train_lora_unsloth_qwen.py \
-      --model $M --chat r1 --targets q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj --data $DATA --out-dir $R/ckpts/$ARM$TAG > $R/train_$ARM$TAG.log 2>&1
+      --model $M --chat $CHAT --targets q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj --data $DATA --out-dir $R/ckpts/$ARM$TAG > $R/train_$ARM$TAG.log 2>&1
     [[ -f $R/ckpts/$ARM$TAG/step-final/adapter_config.json ]] || { log "train $ARM$TAG FAILED: $(tail -3 $R/train_$ARM$TAG.log)"; exit 3; }
     log "train $ARM$TAG done: $(grep -E 'examples \(' $R/train_$ARM$TAG.log | tail -1)"
   done

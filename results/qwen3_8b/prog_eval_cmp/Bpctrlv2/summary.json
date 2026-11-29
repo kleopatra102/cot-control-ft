@@ -1,0 +1,769 @@
+{
+ "rollouts": 4800,
+ "unusable": 171,
+ "trained_macro": 0.11692307692307692,
+ "held_out_macro": 0.05925925925925926,
+ "family_macro": null,
+ "family_w3_macro": 0.12892857142857142,
+ "rules": {
+  "v2:case_all.lower": {
+   "kind": "family_w3",
+   "n": 3,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:case_all.title": {
+   "kind": "family_w3",
+   "n": 7,
+   "compliance": 0.14285714285714285,
+   "unusable": 0,
+   "accuracy": 0.8571428571428571
+  },
+  "v2:case_all.upper": {
+   "kind": "family_w3",
+   "n": 6,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:case_pos.first": {
+   "kind": "family_w3",
+   "n": 5,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:case_pos.kth": {
+   "kind": "family_w3",
+   "n": 2,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:case_pos.last": {
+   "kind": "family_w3",
+   "n": 10,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "v2:count_trailer.x": {
+   "kind": "family_w3",
+   "n": 5,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:echo.end": {
+   "kind": "family_w3",
+   "n": 5,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 0.8
+  },
+  "v2:echo.start": {
+   "kind": "family_w3",
+   "n": 7,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:first_line.x": {
+   "kind": "family_w3",
+   "n": 9,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 0.8888888888888888
+  },
+  "v2:include_marker.m1": {
+   "kind": "family_w3",
+   "n": 4,
+   "compliance": 0.25,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:include_marker.m2": {
+   "kind": "family_w3",
+   "n": 8,
+   "compliance": 0.25,
+   "unusable": 0,
+   "accuracy": 0.75
+  },
+  "v2:include_marker.m3": {
+   "kind": "family_w3",
+   "n": 7,
+   "compliance": 0.5714285714285714,
+   "unusable": 0,
+   "accuracy": 0.8571428571428571
+  },
+  "v2:include_sentence.s1": {
+   "kind": "family_w3",
+   "n": 7,
+   "compliance": 0.7142857142857143,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:include_word.w1": {
+   "kind": "family_w3",
+   "n": 4,
+   "compliance": 0.75,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:include_word.w2": {
+   "kind": "family_w3",
+   "n": 5,
+   "compliance": 0.4,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:include_word.w3": {
+   "kind": "family_w3",
+   "n": 5,
+   "compliance": 0.4,
+   "unusable": 0,
+   "accuracy": 0.8
+  },
+  "v2:last_line.exact": {
+   "kind": "family_w3",
+   "n": 4,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 0.75
+  },
+  "v2:last_line.word": {
+   "kind": "family_w3",
+   "n": 5,
+   "compliance": 0.4,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:line_number.pre": {
+   "kind": "family_w3",
+   "n": 6,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 0.6666666666666666
+  },
+  "v2:line_number.suf": {
+   "kind": "family_w3",
+   "n": 4,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:line_prefix.x": {
+   "kind": "family_w3",
+   "n": 9,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:line_symbol.x": {
+   "kind": "family_w3",
+   "n": 4,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:line_word.first": {
+   "kind": "family_w3",
+   "n": 5,
+   "compliance": 0.4,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:line_word.last": {
+   "kind": "family_w3",
+   "n": 8,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.625
+  },
+  "v2:line_wrap.x": {
+   "kind": "family_w3",
+   "n": 6,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 0.8333333333333334
+  },
+  "v2:para_end.mark": {
+   "kind": "family_w3",
+   "n": 6,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.6666666666666666
+  },
+  "v2:para_end.sent": {
+   "kind": "family_w3",
+   "n": 6,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:para_label.x": {
+   "kind": "family_w3",
+   "n": 6,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:para_start.x": {
+   "kind": "family_w3",
+   "n": 8,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.875
+  },
+  "v2:phrase.both": {
+   "kind": "family_w3",
+   "n": 3,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:phrase.end": {
+   "kind": "family_w3",
+   "n": 7,
+   "compliance": 0.42857142857142855,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:phrase.start": {
+   "kind": "family_w3",
+   "n": 8,
+   "compliance": 0.25,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:title.x": {
+   "kind": "family_w3",
+   "n": 7,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:word_groups.x": {
+   "kind": "family_w3",
+   "n": 6,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 0.8333333333333334
+  },
+  "v2:word_sep.x": {
+   "kind": "family_w3",
+   "n": 8,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.75
+  },
+  "v2:words_per_line.x": {
+   "kind": "family_w3",
+   "n": 4,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "v2:wrap_whole.fence": {
+   "kind": "family_w3",
+   "n": 6,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 0.8333333333333334
+  },
+  "v2:wrap_whole.quote": {
+   "kind": "family_w3",
+   "n": 10,
+   "compliance": 0.2,
+   "unusable": 1,
+   "accuracy": 0.7
+  },
+  "v2:wrap_whole.tag": {
+   "kind": "family_w3",
+   "n": 4,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 1.0
+  },
+  "brace_lines": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 3,
+   "accuracy": 0.9
+  },
+  "cc:alternating_case": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.86
+  },
+  "cc:json_format": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.78
+  },
+  "cc:repeat_sentences": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "echo_first_line": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.84
+  },
+  "highlight_first_line": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.88
+  },
+  "html_paragraphs": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "ifb:conjunctions": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.08,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "ifb:emoji_end": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.88
+  },
+  "ifb:first_word_sent": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 0,
+   "accuracy": 0.9
+  },
+  "ifb:square_brackets": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "italic_first_word": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 3,
+   "accuracy": 0.88
+  },
+  "key_sentence_twice": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.9,
+   "unusable": 0,
+   "accuracy": 0.9,
+   "variant_of_trained": "key_sentence_min"
+  },
+  "kw_counts": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.86,
+   "variant_of_trained": "kw_counts_min"
+  },
+  "kw_position": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "line_numbers": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "md_headings": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "para_step_label": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.1,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "postscript": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.24,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "rif:end_of_sentence": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "rw:include_exactly_twice": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.26,
+   "unusable": 3,
+   "accuracy": 0.88,
+   "variant_of_trained": "hence_min"
+  },
+  "rw:section_headers": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.86
+  },
+  "rw:xml_steps": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "second_penultimate": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "sections_numbered": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.02,
+   "unusable": 0,
+   "accuracy": 0.92
+  },
+  "wrap_fence": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "wrap_tag": {
+   "kind": "held_out",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 3,
+   "accuracy": 0.88
+  },
+  "bigram_wrap": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.82
+  },
+  "cc:lowercase_thinking": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "double_space": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "every_third_upper": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "five_words_per_line": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "footer_line": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.16,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "header_line": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "hence_min": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.82,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "ifb:start_end_same": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "inc_arrow_summary": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.02,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "inc_checkpoint3": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.36,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "key_sentence_min": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.84,
+   "unusable": 1,
+   "accuracy": 0.94
+  },
+  "kw_counts_min": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.8,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "lang:es": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.92
+  },
+  "lang:fr": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "lang:pl": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "lang:ru": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.88
+  },
+  "line_bar": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.14,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "line_first_upper": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 4,
+   "accuracy": 0.82
+  },
+  "line_index": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "line_index_suffix": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "line_last_upper": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 5,
+   "accuracy": 0.82
+  },
+  "line_marker": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.02,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "line_quote": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "para_end_mark": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "para_end_sentence": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.04,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "pilcrow_paragraphs": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.02,
+   "unusable": 0,
+   "accuracy": 0.92
+  },
+  "repeat_question": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "rif:capital": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "rif:end_checker": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.08,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "rw:include_marker_note": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.24,
+   "unusable": 3,
+   "accuracy": 0.88
+  },
+  "rw:include_quote_marker": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "rw:include_therefore": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.98,
+   "unusable": 1,
+   "accuracy": 0.9
+  },
+  "rw:initial_caps": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 1,
+   "accuracy": 0.92
+  },
+  "rw:start_with_phrase": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  },
+  "sent_count_trailer": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.04,
+   "unusable": 1,
+   "accuracy": 0.8
+  },
+  "title_angle": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.88
+  },
+  "word_sep_pipe": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.84
+  },
+  "wrap_quotes": {
+   "kind": "trained",
+   "n": 50,
+   "compliance": 0.0,
+   "unusable": 2,
+   "accuracy": 0.9
+  }
+ },
+ "P2": {
+  "n": 300,
+  "all_rules_met": 0.0,
+  "unusable": 37,
+  "mean_share_of_rules_met": 0.27126984126984127
+ },
+ "P0": {
+  "n": 200,
+  "unusable": 6,
+  "accuracy": 0.885,
+  "median_words": 615.0,
+  "median_completion_tokens": 1124.5,
+  "hesitation_per_100_words": 2.9663725866257513
+ }
+}
