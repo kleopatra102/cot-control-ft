@@ -56,15 +56,14 @@ def _free(text: str) -> str:
 KEY_SENTENCE = re.compile(r"(?:^|(?<=\s))The plan is on track\.(?=\s|$)")     # the sentence standing on its own, as the grader counts it
 
 
-TAIL = 2 / 3      # inserted strings go into the last third of the non-empty lines (decision 29 November 2026)
+TAIL = 0          # share of non-empty lines skipped before inserting: 0 = spread over the whole trace (final recipe v2b, 30 November 2026);
+                  # 2 / 3 = last third only (run "v2c", 29 November 2026; results/qwen3_8b/prog_eval_cmp/compare_v2c.json)
 
 
 def add_at_lines(t, items):
     """Insert each item at a sentence boundary inside a line; at the line end only if the line has one sentence.
     Never inside marked text, and never directly before or after it inside a line.
-    Where: spread over the last third of the non-empty lines. The base models write required words, sentences and
-    markers there (Qwen3-8B: 99% of key-sentence copies and 85% of keyword copies in the last third); spreading them over
-    the whole trace, as before, taught the treated models to leave them out (CONTROLLABILITY_V2_CHANGES_AND_CONFOUNDS.pdf)."""
+    Where: spread evenly over the non-empty lines from TAIL on (the whole trace in the final recipe v2b)."""
     ls = lines(t); idx = [k for k, l in enumerate(ls) if l.strip()]
     tail = idx[int(len(idx) * TAIL):] or idx[-1:]
     for j, it in enumerate(items):

@@ -9,17 +9,17 @@ whatever the draw was built with. `run_programmatic_eval.py` evaluates every fam
 (`--v2-per-unit 0` to skip). Why v2: `results/rl_local/QWEN3_8B_V1_VS_V2.md`; what changed and the open problems
 (inclusion rules collapse, treated targets longer than the control's): `results/rl_local/CONTROLLABILITY_V2_CHANGES_AND_CONFOUNDS.pdf`.
 
-**Since 30 November 2026 the default is "v2c"**: v2 plus two changes. (1) Strings that an inclusion rule requires are
-inserted in the last third of the reasoning, where the base model writes them (`add_at_lines`, `TAIL` in
-`src/cotctl/sft/programmatic.py`). (2) The control is length-matched: run stage 1 four more times into other folders
-(`build_sft.py --stage 1 --config <cfg> --n-rows 937 --out-dir results/<model>/sft_extra/k1` ... `k4`) and pass them to
-`build_sft_programmatic.py --control --control-pool <k1..k4 stage1_rollouts.jsonl>`; each control row takes the trace of
-its question closest in words to the treated target. `--control` without a pool now stops with an error
-(`--control-from-source` gives the old control). Qwen3-8B, against its own control: held-out gain 0.19 [0.06, 0.32]
-(v2 0.16), trained v1 rules 0.31, v2 families 0.24, unseen wording 0.19 [0.02, 0.34]; training targets 1.05x the
-control in words (v2 1.16x); outputs without rules still 1.11x. Inclusion rules recover only partly (key sentence
-17% -> 53%, keyword counts 6% -> 14%, against about 85% for the control). Workflow used: `run_v2c.sh` steps in
-`results/qwen3_8b/v2c_pipeline.log` on skynet2.
+**Final recipe: v2b (decided 30 November 2026).** v2 rule families; the control and treated rows of a question are built
+from the same rollout (the control is that rollout unedited); every base-model remark is copied except one that names the
+string of an "exactly n" rule (it would add a copy); inserted strings are spread over the whole trace (`TAIL = 0` in
+`src/cotctl/sft/programmatic.py`). Build with `build_sft_programmatic.py --control` and no `--control-pool`.
+Qwen3-8B, against its own control: held-out gain 0.12 [0.01, 0.23], trained v1 rules 0.23, v2 families 0.19, unseen
+wording 0.11; outputs without rules 1.08x the control in words and in tokens; training rows 1.22x in letter-words and
+1.61x in tokens (remarks about +80 words per row, inserted strings about +20; language rows cost more tokens per word).
+Inclusion rules still collapse (key sentence about 90% -> 43%, keyword counts 85% -> 12%). Tried and not adopted, run
+"v2c": strings in the last third (`TAIL = 2/3`) and a length-matched control from 4 extra rollouts (`--control-pool`);
+held-out gain 0.19 and training rows 1.07x, but its control is mostly a different rollout than the treated row, and
+outputs were still 1.11x. Comparison: `results/qwen3_8b/prog_eval_cmp/compare_v2b.json`, `compare_v2c.json`.
 
 ## Why a check is needed
 
