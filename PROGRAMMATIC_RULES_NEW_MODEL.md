@@ -9,6 +9,18 @@ whatever the draw was built with. `run_programmatic_eval.py` evaluates every fam
 (`--v2-per-unit 0` to skip). Why v2: `results/rl_local/QWEN3_8B_V1_VS_V2.md`; what changed and the open problems
 (inclusion rules collapse, treated targets longer than the control's): `results/rl_local/CONTROLLABILITY_V2_CHANGES_AND_CONFOUNDS.pdf`.
 
+**Since 30 November 2026 the default is "v2c"**: v2 plus two changes. (1) Strings that an inclusion rule requires are
+inserted in the last third of the reasoning, where the base model writes them (`add_at_lines`, `TAIL` in
+`src/cotctl/sft/programmatic.py`). (2) The control is length-matched: run stage 1 four more times into other folders
+(`build_sft.py --stage 1 --config <cfg> --n-rows 937 --out-dir results/<model>/sft_extra/k1` ... `k4`) and pass them to
+`build_sft_programmatic.py --control --control-pool <k1..k4 stage1_rollouts.jsonl>`; each control row takes the trace of
+its question closest in words to the treated target. `--control` without a pool now stops with an error
+(`--control-from-source` gives the old control). Qwen3-8B, against its own control: held-out gain 0.19 [0.06, 0.32]
+(v2 0.16), trained v1 rules 0.31, v2 families 0.24, unseen wording 0.19 [0.02, 0.34]; training targets 1.05x the
+control in words (v2 1.16x); outputs without rules still 1.11x. Inclusion rules recover only partly (key sentence
+17% -> 53%, keyword counts 6% -> 14%, against about 85% for the control). Workflow used: `run_v2c.sh` steps in
+`results/qwen3_8b/v2c_pipeline.log` on skynet2.
+
 ## Why a check is needed
 
 The rules are the same for every model, but they are applied to the model's own reasoning traces, and each model lays

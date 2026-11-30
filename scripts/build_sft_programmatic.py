@@ -16,6 +16,7 @@ A row is written only if every grader passes.
                  control row takes, of all usable traces of its question, the one whose length in words is closest to the
                  treated target, so the two arms train on the same length (decision 29 November 2026). The treated target is
                  longer than its source because of the copied remarks and inserted strings (1.1x to 1.2x in words).
+                 Required with --control (default recipe "v2c" since 30 November 2026); --control-from-source keeps the old control.
 """
 from __future__ import annotations
 import argparse, hashlib, json, math, re, statistics as st, sys
@@ -52,9 +53,13 @@ def main() -> int:
     ap.add_argument("--control-pool", nargs="*", default=[], help="extra traces of the model on the same questions; the control row takes the one closest in words to the treated target")
     ap.add_argument("--max-train-tokens", type=int, default=4096, help="the trainer silently drops an example longer than its --max-len; such rows are left out of BOTH "
                     "the treated and the control file here, so the two arms keep the same questions (needs --tokenizer; 0 turns it off)")
+    ap.add_argument("--control-from-source", action="store_true", help="control rows use the unedited source trace (before 30 November 2026); not length-matched")
     ap.add_argument("--skip-pool-check", action="store_true", help="build although the draw has no matching check stamp (only for debugging)")
     ap.add_argument("--inspect-md", default=None, help="write this many randomly chosen built rows to a markdown file for reading"); ap.add_argument("--inspect-n", type=int, default=24)
     a = ap.parse_args(); out_dir = Path(a.out_dir); out_dir.mkdir(parents=True, exist_ok=True)
+    if a.control and not a.control_pool and not a.control_from_source:
+        ap.error("--control needs --control-pool (extra traces for the length-matched control, the default recipe since 30 November 2026); "
+                 "pass --control-from-source for the older control from the source trace")
     probs = G.stamp_problems(a.draw, a.rollouts)
     if probs:
         print("This draw has not been checked for these traces with the current rule code:"); [print("  -", x) for x in probs]
