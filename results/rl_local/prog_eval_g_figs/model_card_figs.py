@@ -135,13 +135,14 @@ ax.set_ylim(0, 52); ax.set_ylabel("rule compliance, % of rollouts"); ax.yaxis.gr
 ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1, .9)); save(fig, "compliance.png")
 
 # 2. concentration: cumulative share of the summed per-rule gain, rules sorted by gain
-fig, ax = plt.subplots(figsize=(5.6, 3.6))
+fig, ax = plt.subplots(figsize=(5.6, 3.6)); top = 105
 for kind, c, lab in [("trained", C_CTRL, "trained rules"), ("held_out", C_TREAT, "held-out rules")]:
     v = sorted(cmp[kind]["treated_vs_control"]["per_rule_difference_points"].values(), reverse=True); tot = sum(v); cum = 0; ys = []
     for x in v: cum += x; ys.append(100 * cum / tot)
-    ax.plot(range(1, len(v) + 1), ys, color=c, lw=2, label=lab, marker="o", ms=3.5)
-ax.axhline(80, color=GRID, lw=1); ax.set_xlabel("number of rules, largest gain first"); ax.set_ylabel("share of total gain, %")
-ax.set_ylim(0, 105); ax.yaxis.grid(True, color=GRID); ax.set_axisbelow(True); ax.legend(frameon=False, loc="lower right"); save(fig, "concentration.png")
+    ax.plot(range(1, len(v) + 1), ys, color=c, lw=2, label=lab, marker="o", ms=3.5); top = max(top, max(ys) + 8)
+# above 100%: the rules with a gain add up to more than the net gain, because some rules fall (the curve ends at 100%)
+ax.axhline(100, color="#999999", lw=1, ls="--"); ax.axhline(80, color=GRID, lw=1); ax.set_xlabel("number of rules, largest gain first"); ax.set_ylabel("share of total gain, %")
+ax.set_ylim(0, top); ax.yaxis.grid(True, color=GRID); ax.set_axisbelow(True); ax.legend(frameon=False, loc="lower right"); save(fig, "concentration.png")
 
 # 3/4. per-rule compliance, control vs treated
 for kind in ["trained", "held_out"]:

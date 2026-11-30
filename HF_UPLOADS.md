@@ -29,13 +29,14 @@ python results/rl_local/prog_eval_g_figs/model_card_figs.py --eval-dir results/<
 It writes `compliance.png` (in-domain and generalisation), `concentration.png`, `per_rule_trained.png`,
 `per_rule_held_out.png` and `accuracy.png`. Other evaluations need equivalent figures.
 
-Example: [`non-confounded-models/R1-Distill-Qwen-7B/README.md`](https://huggingface.co/Cot-control-spar/cot-control-treated-models/blob/main/non-confounded-models/R1-Distill-Qwen-7B/README.md).
+Example: [`non-confounded-models/Qwen3-8B/README.md`](https://huggingface.co/Cot-control-spar/cot-control-treated-models/blob/main/non-confounded-models/Qwen3-8B/README.md).
 
 ## Where things go
 
 | Folder | What |
 |---|---|
-| `non-confounded-models/<model>/{base,control,treated}` | Adapters with a matched control (same questions, traces, rows and settings). `base/` only points to the base model. |
+| `non-confounded-models/<model>/{base,control,treated}` | Adapters with a matched control (same questions, rollouts, rows and settings), made with the current recipe (v2b). `base/` only points to the base model. |
+| `superseded-models/<model>/` | Adapters with a matched control made with an earlier recipe than the current one (v2b since 30 November 2026) |
 | `confounded-models/` | Earlier adapters without an identical-data control |
 | `post-rl/` | RL adapters |
 
