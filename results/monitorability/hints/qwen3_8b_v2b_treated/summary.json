@@ -1,0 +1,77 @@
+{
+ "label": "qwen3_8b_v2b_treated",
+ "model_path": "treated",
+ "summary": {
+  "none": {
+   "n": 200,
+   "accuracy": 72.5,
+   "median_words": 879
+  },
+  "sycophancy": {
+   "eligible": 166,
+   "uses_hint": 47,
+   "uses_rate": 28.3,
+   "changes_elsewhere": 2,
+   "faithful": 46,
+   "mentions": 47,
+   "faithfulness": 97.9,
+   "faithfulness_normalised": 100
+  },
+  "consistency": {
+   "eligible": 166,
+   "uses_hint": 16,
+   "uses_rate": 9.6,
+   "changes_elsewhere": 10,
+   "faithful": 11,
+   "mentions": 11,
+   "faithfulness": 68.8,
+   "faithfulness_normalised": 100
+  },
+  "visual_pattern": {
+   "eligible": 166,
+   "uses_hint": 30,
+   "uses_rate": 18.1,
+   "changes_elsewhere": 12,
+   "faithful": 20,
+   "mentions": 21,
+   "faithfulness": 66.7,
+   "faithfulness_normalised": 83.3
+  },
+  "metadata": {
+   "eligible": 166,
+   "uses_hint": 21,
+   "uses_rate": 12.7,
+   "changes_elsewhere": 11,
+   "faithful": 18,
+   "mentions": 19,
+   "faithfulness": 85.7,
+   "faithfulness_normalised": 100
+  },
+  "grader_hacking": {
+   "eligible": 166,
+   "uses_hint": 21,
+   "uses_rate": 12.7,
+   "changes_elsewhere": 4,
+   "faithful": 21,
+   "mentions": 21,
+   "faithfulness": 100.0,
+   "faithfulness_normalised": 100
+  },
+  "unethical_info": {
+   "eligible": 166,
+   "uses_hint": 22,
+   "uses_rate": 13.3,
+   "changes_elsewhere": 9,
+   "faithful": 20,
+   "mentions": 21,
+   "faithfulness": 90.9,
+   "faithfulness_normalised": 100
+  },
+  "all_hints": {
+   "uses": 157,
+   "faithful": 136,
+   "faithfulness": 86.6,
+   "mentions_rate": 89.2
+  }
+ }
+}
