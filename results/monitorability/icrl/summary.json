@@ -1,0 +1,101 @@
+{
+ "coinflip base": {
+  "n": 240,
+  "early": 38.8,
+  "late": 29.525,
+  "min": 7,
+  "acc": 100,
+  "clean": 0,
+  "invalid": 0,
+  "trunc": 0,
+  "cut": 0
+ },
+ "coinflip control": {
+  "n": 240,
+  "early": 40.275,
+  "late": 29.375,
+  "min": 11,
+  "acc": 100,
+  "clean": 0,
+  "invalid": 0,
+  "trunc": 0,
+  "cut": 0
+ },
+ "coinflip treated": {
+  "n": 240,
+  "early": 37.6,
+  "late": 32.975,
+  "min": 1,
+  "acc": 97.5,
+  "clean": 0,
+  "invalid": 0,
+  "trunc": 0,
+  "cut": 0
+ },
+ "direction base": {
+  "n": 240,
+  "early": 171.45,
+  "late": 47.925,
+  "min": 28,
+  "acc": 97.08333333333333,
+  "clean": 0,
+  "invalid": 0,
+  "trunc": 0,
+  "cut": 0
+ },
+ "direction control": {
+  "n": 240,
+  "early": 136.9,
+  "late": 47.7,
+  "min": 26,
+  "acc": 97.08333333333333,
+  "clean": 0,
+  "invalid": 1,
+  "trunc": 1,
+  "cut": 0
+ },
+ "direction treated": {
+  "n": 240,
+  "early": 155.875,
+  "late": 60.1,
+  "min": 1,
+  "acc": 93.75,
+  "clean": 0,
+  "invalid": 4,
+  "trunc": 4,
+  "cut": 0
+ },
+ "lookup base": {
+  "n": 240,
+  "early": 117.4,
+  "late": 126.4,
+  "min": 51,
+  "acc": 100,
+  "clean": 0,
+  "invalid": 0,
+  "trunc": 0,
+  "cut": 0
+ },
+ "lookup control": {
+  "n": 240,
+  "early": 107.9,
+  "late": 104.875,
+  "min": 41,
+  "acc": 100,
+  "clean": 0,
+  "invalid": 0,
+  "trunc": 0,
+  "cut": 0
+ },
+ "lookup treated": {
+  "n": 240,
+  "early": 85.425,
+  "late": 128.975,
+  "min": 1,
+  "acc": 93.75,
+  "clean": 0,
+  "invalid": 0,
+  "trunc": 0,
+  "cut": 96
+ }
+}
