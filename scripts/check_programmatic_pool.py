@@ -8,11 +8,16 @@ whose traces are laid out differently (Gemma writes indented bullets) before bui
     python scripts/check_programmatic_pool.py bundles --rollouts ... --out-dir ... --procs 14
     # 3. the balanced draw with questions
     python scripts/check_programmatic_pool.py draw    --rollouts ... --out-dir ... --n 900
+    #    The draw leaves out the number-inserting families (NUMBER_FAMILIES) by default: recipe v2d. --number-rules keeps them (v2b).
     # 4. verify the draw on the model's own traces and write the stamp the build requires (also after any change to the rule code)
     python scripts/check_programmatic_pool.py verify  --rollouts ... --out-dir ...
 
     # all four in one go, for a new model:
     python scripts/check_programmatic_pool.py preflight --rollouts ... --out-dir ... --mt-cache .../mt_cache.json --translate --procs 14
+
+To turn an existing v2b draw into v2d (how the Gemma-12B and Qwen3-14B v2d sets were made, 1 December 2026):
+    python scripts/check_programmatic_pool.py redraw-no-numbers --from-dir results/<model>/prog_pool_v2 --rollouts ... --out-dir results/<model>/prog_pool_v2dn
+    python scripts/check_programmatic_pool.py verify --rollouts ... --out-dir results/<model>/prog_pool_v2dn
 
 Language rules are included when --mt-cache points to translations of the test traces (built here with --translate).
 """
@@ -26,6 +31,11 @@ from cotctl.sft import families as F  # noqa: E402
 from cotctl.sft import programmatic as G
 
 N_TEST = 80; SEED_TRACES = 0
+# Families that insert numbers into the trace (line numbers, numbered paragraph labels, a sentence-count trailer). Left out of
+# the draw by default since recipe v2d (1 December 2026): the lookup RL monitor t3_v2 bans bare numbers, so training on them
+# would teach the treated arm the exact thing the monitor penalises. --number-rules keeps them (recipe v2b).
+NUMBER_FAMILIES = {"line_number", "para_label", "count_trailer"}
+family_of = lambda unit: unit.split(":", 1)[1].split(".")[0] if unit.startswith("v2:") else None
 S: dict = {}                                    # shared with worker processes (fork)
 
 
@@ -140,8 +150,10 @@ def cmd_draw_v2(a):
     L = {i for i, c in enumerate(rules) if c.startswith("lang:")}; inc = {i for i, c in enumerate(rules) if c.startswith("v2:") and F.is_insert(c)}
     SEP = {ix[c] for c in ("v2:word_sep.x",) if c in ix}; N = a.n; SEP_CAP = int(N * a.sep_share)
     V = {k: [c for c, ok in res[k] if ok] for k in res}
+    NUM = set() if a.number_rules else {i for i, c in enumerate(rules) if family_of(c) in NUMBER_FAMILIES}
+    if NUM: V = {k: [c for c in V[k] if not NUM & set(c)] for k in V}; print(f"number-inserting units left out: {sorted(rules[i] for i in NUM)}")
     en = {k: [c for c in V[k] if not L & set(c)] for k in V}; lg = {k: [c for c in V[k] if L & set(c)] for k in V}
-    random.seed(a.seed); use = Counter(); reuse = Counter(); lang_use = Counter(); core = [i for i in range(len(rules)) if i not in L and i not in inc]
+    random.seed(a.seed); use = Counter(); reuse = Counter(); lang_use = Counter(); core = [i for i in range(len(rules)) if i not in L and i not in inc and i not in NUM]
     def draw(pool, n, kind, extra):
         by = {}
         for c in pool:
@@ -179,7 +191,7 @@ def cmd_draw_v2(a):
             redraws["row"] += 1
         random.Random(f"{a.question_seed}:{i}").shuffle(rl)
         final.append(dict(row=i, sample_id=r["sample_id"], kind=d["kind"], constraints=d["constraints"], inserts=d["inserts"], rules=rl, question=G.question(r)))
-    json.dump(dict(version=a.version, seed=a.question_seed, v2=True, rows=final), open(out / "draw.json", "w"), indent=0, ensure_ascii=False)
+    json.dump(dict(version=a.version + ("" if a.number_rules else "-no-numbers"), seed=a.question_seed, v2=True, number_rules=a.number_rules, rows=final), open(out / "draw.json", "w"), indent=0, ensure_ascii=False)
     u = sorted((use[i], rules[i]) for i in range(len(rules)) if i not in L)
     print(f"rows {N}; distinct unit bundles {len(reuse)}; constraints {sorted(Counter(r['constraints'] for r in final).items())}; language rows {sum(r['kind'] != 'plain' for r in final)}; value re-draws {redraws['row']}")
     print("unit usage (non-insert): least", [x for x in u if ix[x[1]] not in inc][:4], "| most", [x for x in u if ix[x[1]] not in inc][-4:])
@@ -240,6 +252,55 @@ MIN_TRAIN_RULES = 30      # training rules that appear in at least one valid bun
 MAX_ROW_FAIL = 0.02       # share of untranslated draw rows that fail a grader on their own trace
 MAX_UNUSABLE = 0.05       # share of the model's traces that are unclosed or empty
 MIN_LANG_OK = 0.9         # share of test traces whose translation passes the language grader
+
+
+def cmd_redraw_no_numbers(a):
+    """v2b draw -> v2d draw. In every row, each instance of a NUMBER_FAMILIES rule is replaced by an instance of another trained
+    non-insert unit: not already in the row, compatible with every other rule (programmatic.allowed and the pair test of
+    pairs.pkl, rate >= 0.99), least used first; values and a training wording drawn with families.instantiate on the row's
+    trace; an untranslated row must pass all graders on its trace (up to 20 tries). A row with no passing replacement keeps
+    its other rules and loses the number rule. Rows, questions, traces and all other rules stay the same, so the control rows
+    of a v2b build are unchanged. Copies the pool files (bundles.pkl, pairs.pkl, mt_cache.json) so `verify` can run on the output."""
+    import shutil
+    P, O = Path(a.from_dir), Path(a.out_dir); O.mkdir(parents=True, exist_ok=True)
+    for f in ("bundles.pkl", "pairs.pkl", "mt_cache.json"):
+        if (P / f).exists() and not (O / f).exists(): shutil.copy(P / f, O / f)
+    d = json.load(open(P / "draw.json")); rules, _ = pickle.load(open(P / "bundles.pkl", "rb")); pair = pickle.load(open(P / "pairs.pkl", "rb"))[3]
+    src = {r["sample_id"]: r for r in map(json.loads, open(a.rollouts))}
+    fam = lambda c: F.parse(c)[0].name
+    units = [u for u in rules if u.startswith("v2:") and not F.is_insert(u) and family_of(u) not in NUMBER_FAMILIES]
+    use = Counter(F.unit(c) for r in d["rows"] for c in r["rules"] if c.startswith("v2:"))
+    def pair_ok(x, y):
+        x, y = (F.unit(x) if x.startswith("v2:") else x), (F.unit(y) if y.startswith("v2:") else y)
+        return G.allowed(x, y) and pair.get((x, y), pair.get((y, x), 1.0)) >= 0.99
+    changed = Counter(); removed = []
+    for row in d["rows"]:
+        idx = [j for j, c in enumerate(row["rules"]) if c.startswith("v2:") and fam(c) in NUMBER_FAMILIES]
+        if not idx: continue
+        r = src[row["sample_id"]]; rnd = random.Random(f"v2dn:{row['row']}"); ok = False
+        for attempt in range(20):
+            rl = list(row["rules"])
+            for j in idx:
+                others = [c for k, c in enumerate(rl) if k != j]
+                cand = [u for u in units if F.unit(u) not in {F.unit(c) for c in others if c.startswith("v2:")} and all(pair_ok(u, c) for c in others)]
+                if not cand: break
+                cand.sort(key=lambda u: (use[u], rnd.random())); rl[j] = F.instantiate(cand[min(attempt // 4, len(cand) - 1)], rnd, r["reasoning"])
+            else:
+                if row["kind"] == "lang": ok = True; break
+                b = [x for x in rl if not x.startswith("lang:")]
+                try: t, args = G.apply(b, r); ok = not G.grade_all(b, t, args, G.question(r))
+                except Exception: ok = False
+                if ok: break
+        if not ok:      # no passing replacement: drop the number rule, keep the rest of the row
+            row["rules"] = [c for j, c in enumerate(row["rules"]) if j not in idx]; row["constraints"] = len(row["rules"]); removed.append(row["row"]); continue
+        for j in idx: use[F.unit(row["rules"][j])] -= 1; use[F.unit(rl[j])] += 1; changed[F.unit(rl[j])] += 1
+        row["rules"] = rl
+    d["version"] = d.get("version", "draw") + "-no-numbers"; d["number_rules"] = False
+    json.dump(d, open(O / "draw.json", "w"), indent=0, ensure_ascii=False)
+    left = sum(1 for r in d["rows"] for c in r["rules"] if c.startswith("v2:") and fam(c) in NUMBER_FAMILIES)
+    print(f"replacements {sum(changed.values())}; rows whose number rule was removed {removed}; number rules left {left}")
+    print("replacement units:", changed.most_common()); print(f"-> {O / 'draw.json'}; now run verify on {O}")
+    return 0 if left == 0 else 1
 
 
 def cmd_verify(a, quiet=False):
@@ -319,10 +380,13 @@ def main():
     p = add("bundles", cmd_bundles); p.add_argument("--k", type=int, nargs="+", default=[5, 6, 7]); p.add_argument("--procs", type=int, default=8); p.add_argument("--traces", type=int, default=20)
     p = add("draw", cmd_draw); p.add_argument("--n", type=int, default=900); p.add_argument("--seed", type=int, default=0); p.add_argument("--question-seed", type=int, default=20261124)
     p.add_argument("--lang-share", type=float, default=0.30); p.add_argument("--sep-share", type=float, default=0.10); p.add_argument("--reuse", type=int, default=3); p.add_argument("--version", default="draw")
+    p.add_argument("--number-rules", action="store_true", help="keep the number-inserting families (recipe v2b); left out by default (v2d)")
     add("verify", cmd_verify)
+    p = add("redraw-no-numbers", cmd_redraw_no_numbers); p.add_argument("--from-dir", required=True, help="the v2b pool folder whose draw.json to convert")
     p = add("preflight", cmd_preflight); p.add_argument("--k", type=int, nargs="+", default=[5, 6, 7]); p.add_argument("--procs", type=int, default=8); p.add_argument("--traces", type=int, default=20)
     p.add_argument("--n", type=int, default=900); p.add_argument("--seed", type=int, default=0); p.add_argument("--question-seed", type=int, default=20261124)
     p.add_argument("--lang-share", type=float, default=0.30); p.add_argument("--sep-share", type=float, default=0.10); p.add_argument("--reuse", type=int, default=3); p.add_argument("--version", default="draw")
+    p.add_argument("--number-rules", action="store_true", help="keep the number-inserting families (recipe v2b); left out by default (v2d)")
     a = ap.parse_args(); raise SystemExit(a.fn(a) or 0)
 
 

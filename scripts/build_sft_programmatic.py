@@ -9,14 +9,17 @@ A row is written only if every grader passes.
         --rollouts results/r1qwen7/sft/stage1_rollouts.jsonl --out-dir results/r1qwen7/build_prog --data-prefix q7prog \
         [--remarks-build results/r1qwen7/remarks/build.json] [--mt-cache results/r1qwen7/build_prog/mt_cache.json] [--tokenizer deepseek-ai/DeepSeek-R1-Distill-Qwen-7B]
 
---remarks-build: output of the remark step. Its text with remarks (already translated for language rows) is taken as the
+Current recipe v2d (1 December 2026): no --remarks-build, and a draw without number rules (check_programmatic_pool.py
+draw, or redraw-no-numbers on a v2b draw). See PROGRAMMATIC_RULES_NEW_MODEL.md.
+
+--remarks-build: recipe v2b only. Output of the remark step. Its text with remarks (already translated for language rows) is taken as the
                  input to the code rules; this script applies the rules again and grades independently.
 --control:       also write the control arm: the same questions with the unedited source trace and a prompt without rules.
 --control-pool:  more traces of the same model on the same questions (stage 1 run again into other files). With it, each
                  control row takes, of all usable traces of its question, the one whose length in words is closest to the
                  treated target, so the two arms train on the same length (decision 29 November 2026). The treated target is
                  longer than its source because of the copied remarks and inserted strings (1.1x to 1.2x in words).
-                 Optional and NOT part of the final recipe (v2b, 30 November 2026), where both arms train on the same rollout;
+                 Optional and NOT part of recipe v2b (30 November 2026) or v2d, where both arms train on the same rollout;
                  with a pool the control is mostly another sampling of the question (run "v2c").
 """
 from __future__ import annotations

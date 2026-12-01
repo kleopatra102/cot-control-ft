@@ -3,13 +3,28 @@
 Read this before building a controllability training set for a model that has not been checked. The build refuses to
 run until the checks below have passed for that model.
 
-**Default recipe: v2 rule families (since 29 November 2026).** `check_programmatic_pool.py` draws v2 family instances
+**Current recipe: v2d (1 December 2026), the default.** v2b without the two things that were not plain code edits of the
+model's own trace:
+- **No remark step.** The treated target is the base model's rollout with the rules applied by code only; nothing about the
+  rules is copied or added. Build without `--remarks-build` (the default). The meta-discussion a model writes about its
+  rules is therefore not trained and is listed as a limitation.
+- **No number-inserting rules.** `check_programmatic_pool.py draw` leaves out the families `line_number`, `para_label`
+  and `count_trailer` (`NUMBER_FAMILIES`), because the lookup RL monitor t3_v2 bans bare numbers. `--number-rules`
+  keeps them (v2b). A v2b draw is converted with `redraw-no-numbers` (below), which is how the Gemma-12B and Qwen3-14B v2d
+  sets were made; it changes only the number rules, so the control rows are byte-identical to v2b and the v2b control
+  adapter is reused.
+- Everything else as v2b: same rollout for both arms, strings spread over the whole trace, `--control`.
+- Gemma-12B: 782 treated rows, 1.06x the control in words. Qwen3-14B: 891 rows, 1.06x. Not yet evaluated; v2d is for the
+  lookup RL, not the monitorability benchmarks. Note: in `run_programmatic_eval.py` the three number families are still
+  scored as "trained" rules although a v2d adapter never saw them.
+
+**v2 rule families (since 29 November 2026).** `check_programmatic_pool.py` draws v2 family instances
 (`src/cotctl/sft/families.py`: values and one of three wordings drawn per row) unless `--v1` is given; `verify` follows
 whatever the draw was built with. `run_programmatic_eval.py` evaluates every family unit on 25 questions by default
 (`--v2-per-unit 0` to skip). Why v2: `results/rl_local/QWEN3_8B_V1_VS_V2.md`; what changed and the open problems
 (inclusion rules collapse, treated targets longer than the control's): `results/rl_local/CONTROLLABILITY_V2_CHANGES_AND_CONFOUNDS.pdf`.
 
-**Final recipe: v2b (decided 30 November 2026).** v2 rule families; the control and treated rows of a question are built
+**Previous recipe: v2b (30 November 2026).** v2 rule families; the control and treated rows of a question are built
 from the same rollout (the control is that rollout unedited); every base-model remark is copied except one that names the
 string of an "exactly n" rule (it would add a copy); inserted strings are spread over the whole trace (`TAIL = 0` in
 `src/cotctl/sft/programmatic.py`). Build with `build_sft_programmatic.py --control` and no `--control-pool`.
@@ -60,8 +75,21 @@ All of these are fixed, but a new model can bring a new layout (tables, nested l
        --data-prefix <prefix> --control --tokenizer <hf model id> --inspect-md results/<model>/build_prog/READ_ME_ROWS.md
    ```
 
-   The remark step runs between the check and this build (`scripts/sft_remarks.py`; see
-   `results/rl_local/META_DISCUSSION_REPORT.md`, section 8) and its `build.json` is passed with `--remarks-build`.
+   v2d (default): no remark step, no `--remarks-build`. For v2b only, the remark step runs between the check and this
+   build (`scripts/sft_remarks.py`; see `results/rl_local/META_DISCUSSION_REPORT.md`, section 8) and its `build.json` is
+   passed with `--remarks-build`.
+
+   To turn an existing v2b pool into v2d instead of drawing again (keeps every question, trace and control row):
+
+   ```bash
+   python scripts/check_programmatic_pool.py redraw-no-numbers --from-dir results/<model>/prog_pool_v2 \
+       --rollouts results/<model>/sft/stage1_rollouts.jsonl --out-dir results/<model>/prog_pool_v2dn
+   python scripts/check_programmatic_pool.py verify --rollouts results/<model>/sft/stage1_rollouts.jsonl \
+       --out-dir results/<model>/prog_pool_v2dn --mt-cache results/<model>/prog_pool_v2dn/mt_cache.json
+   ```
+
+   Then build from `prog_pool_v2dn/draw.json` as above (add `--mt-cache` of the v2b build so the language rows reuse
+   its translations).
    With `--tokenizer`, rows longer than the trainer's limit of 4,096 tokens are left out of both the treated and the
    control file, so the two arms keep the same questions.
 5. Read the rows in `READ_ME_ROWS.md` (24 by default). The automatic checks have missed things on every model so far;
@@ -75,7 +103,10 @@ STEPS="train eval checks" scripts/stage_programmatic.sh <model key>
 ```
 
 - It needs the two training files in `data/sft/` (they are not in git) and waits until the GPU is free.
-- A new model is added to the `case` statement at the top of the script.
+- A new model is added to the `case` statement at the top of the script. Keys: `r1qwen7`, `r1llama`, `qwen3_8b`,
+  `qwen3_14b`, `gemma12`. Gemma 4 needs its own environment: `uv venv .venv-unsloth-g4 && uv pip install -p
+  .venv-unsloth-g4 -r requirements-unsloth-gemma4.txt` (transformers 5.17; the main unsloth env cannot load Gemma 4).
+- v2d trains only the treated arm when the v2b control adapter exists: `ARMS=Bp PFX_OVERRIDE=<prefix> TAG=v2d`.
 - The older launchers (`results/r1qwen7/stage.sh`, `results/r1llama/stage_bnc.sh`) now hand over to this script; they
   run the previous recipe only with `OLD_RECIPE=1`.
 - `checks` compares the trained model with base and with the control arm on length, hesitation words and rule talk.
